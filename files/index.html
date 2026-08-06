@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Obra &amp; Detalle — Construcción y Remodelación</title>
+<meta name="description" content="Remodelaciones, construcción y terminaciones. Revisa nuestros trabajos y cotiza por WhatsApp o correo.">
+
+<!--
+  ═══════════════════════════════════════════════════════════════
+  CÓMO EDITAR ESTE SITIO (léeme antes de publicar)
+  ═══════════════════════════════════════════════════════════════
+  1. Busca "EDITA AQUÍ" en este archivo — ahí están todos los datos
+     placeholder: nombre del negocio, teléfono WhatsApp, correo,
+     dirección y textos de ejemplo.
+  2. Las fotos de trabajos están como fondos de color con marco
+     punteado (buscar class="work-photo"). Reemplaza el atributo
+     style="background-image:url('...')" de cada .work-photo por
+     la ruta a tu foto real (ej: fotos/obra-01.jpg).
+  3. El número de WhatsApp se usa en el enlace https://wa.me/...
+     Debe ir sin espacios ni símbolos, con código de país.
+     Ej: +56 9 1234 5678 → 56912345678
+  ═══════════════════════════════════════════════════════════════
+-->
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@400;500;600&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+  :root{
+    --blueprint:#0E2A47;
+    --blueprint-2:#123454;
+    --blueprint-3:#0A2038;
+    --line:#7FB2D6;
+    --line-dim:rgba(127,178,214,.35);
+    --line-faint:rgba(127,178,214,.10);
+    --paper:#F3EFE6;
+    --paper-2:#EAE4D6;
+    --ink:#1C1B18;
+    --ink-soft:#5A554C;
+    --safety:#E8551E;
+    --safety-dark:#C1431A;
+    --steel:#8A97A0;
+    --radius:2px;
+    --font-display:'Anton', sans-serif;
+    --font-body:'Work Sans', sans-serif;
+    --font-mono:'JetBrains Mono', monospace;
+  }
+
+  *{box-sizing:border-box; margin:0; padding:0;}
+
+  html{scroll-behavior:smooth;}
+
+  body{
+    font-family:var(--font-body);
+    color:var(--ink);
+    background:var(--paper);
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  img{max-width:100%; display:block;}
+
+  a{color:inherit;}
+
+  .eyebrow{
+    font-family:var(--font-mono);
+    font-size:.72rem;
+    letter-spacing:.18em;
+    text-transform:uppercase;
+    font-weight:600;
+  }
+
+  .wrap{
+    max-width:1180px;
+    margin:0 auto;
+    padding:0 28px;
+  }
+
+  h1,h2,h3{
+    font-family:var(--font-display);
+    text-transform:uppercase;
+    letter-spacing:.01em;
+    line-height:1.02;
+    font-weight:400;
+  }
+
+  :focus-visible{
+    outline:3px solid var(--safety);
+    outline-offset:3px;
+  }
+
+  /* ── NAV ───────────────────────────────────────────────── */
+
+  header.site-nav{
+    position:sticky; top:0; z-index:50;
+    background:var(--blueprint);
+    border-bottom:1px solid var(--line-dim);
+  }
+
+  .nav-inner{
+    display:flex; align-items:center; justify-content:space-between;
+    height:64px;
+  }
+
+  .brand{
+    font-family:var(--font-display);
+    color:var(--paper);
+    font-size:1.15rem;
+    letter-spacing:.04em;
+    text-decoration:none;
+    display:flex; align-items:baseline; gap:8px;
+  }
+  .brand span{
+    color:var(--safety);
+  }
+
+  nav.links{
+    display:flex; gap:32px; align-items:center;
+  }
+  nav.links a{
+    color:var(--line);
+    text-decoration:none;
+    font-family:var(--font-mono);
+    font-size:.78rem;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    transition:color .15s ease;
+  }
+  nav.links a:hover{ color:var(--paper); }
+
+  .nav-cta{
+    background:var(--safety);
+    color:var(--paper) !important;
+    padding:9px 18px;
+    border-radius:var(--radius);
+    font-weight:600;
+  }
+  .nav-cta:hover{ background:var(--safety-dark); }
+
+  .nav-toggle{ display:none; }
+
+  @media (max-width:760px){
+    nav.links{
+      position:fixed; inset:64px 0 auto 0;
+      background:var(--blueprint);
+      flex-direction:column;
+      align-items:flex-start;
+      padding:20px 28px 28px;
+      gap:20px;
+      border-bottom:1px solid var(--line-dim);
+      transform:translateY(-8px);
+      opacity:0;
+      pointer-events:none;
+      transition:opacity .18s ease, transform .18s ease;
+    }
+    nav.links.open{
+      opacity:1; transform:translateY(0); pointer-events:auto;
+    }
+    .nav-toggle{
+      display:flex; flex-direction:column; gap:5px;
+      background:none; border:0; cursor:pointer; padding:8px;
+    }
+    .nav-toggle span{
+      width:22px; height:2px; background:var(--paper);
+    }
+  }
+
+  /* ── HERO ──────────────────────────────────────────────── */
+
+  .hero{
+    background:
+      repeating-linear-gradient(0deg, var(--line-faint) 0 1px, transparent 1px 42px),
+      repeating-linear-gradient(90deg, var(--line-faint) 0 1px, transparent 1px 42px),
+      linear-gradient(180deg, var(--blueprint) 0%, var(--blueprint-3) 100%);
+    color:var(--paper);
+    padding:72px 0 88px;
+  }
+
+  .hero-grid{
+    display:grid;
+    grid-template-columns:1.05fr .95fr;
+    gap:56px;
+    align-items:center;
+  }
+
+  .hero .eyebrow{ color:var(--safety); margin-bottom:18px; }
+
+  .hero h1{
+    font-size:clamp(2.6rem, 5.4vw, 4.6rem);
+    color:var(--paper);
+  }
+  .hero h1 em{
+    font-style:normal;
+    color:var(--line);
+  }
+
+  .hero p.lede{
+    font-size:1.05rem;
+    color:var(--line);
+    max-width:46ch;
+    margin:22px 0 32px;
+  }
+
+  .cta-row{ display:flex; gap:14px; flex-wrap:wrap; }
+
+  .btn{
+    display:inline-flex; align-items:center; gap:10px;
+    padding:14px 24px;
+    border-radius:var(--radius);
+    font-family:var(--font-mono);
+    font-size:.82rem;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    font-weight:600;
+    text-decoration:none;
+    border:1px solid transparent;
+    transition:transform .12s ease, background .15s ease, border-color .15s ease;
+  }
+  .btn:hover{ transform:translateY(-1px); }
+
+  .btn-primary{
+    background:var(--safety); color:#fff;
+  }
+  .btn-primary:hover{ background:var(--safety-dark); }
+
+  .btn-outline{
+    border-color:var(--line-dim); color:var(--paper);
+  }
+  .btn-outline:hover{ border-color:var(--line); background:rgba(127,178,214,.08); }
+
+  .btn svg{ width:16px; height:16px; flex:none; }
+
+  /* hero blueprint photo frame */
+  .blueprint-frame{
+    position:relative;
+    border:1px dashed var(--line-dim);
+    padding:22px;
+  }
+  .blueprint-frame .tick{
+    position:absolute;
+    background:var(--line-dim);
+  }
+  .blueprint-frame .tick.top{ top:-1px; left:22px; right:22px; height:1px; }
+  .blueprint-frame .tick.left{ left:-1px; top:22px; bottom:22px; width:1px; }
+
+  .hero-photo{
+    aspect-ratio:4/3;
+    width:100%;
+    background:
+      linear-gradient(135deg, rgba(127,178,214,.14), rgba(127,178,214,.03)),
+      var(--blueprint-2);
+    border:1px solid var(--line-dim);
+    display:flex; align-items:center; justify-content:center;
+    position:relative;
+    overflow:hidden;
+  }
+  .hero-photo .ph-label{
+    font-family:var(--font-mono);
+    color:var(--line);
+    font-size:.75rem;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    text-align:center;
+    padding:0 20px;
+  }
+  .hero-caption{
+    font-family:var(--font-mono);
+    font-size:.72rem;
+    letter-spacing:.08em;
+    color:var(--line);
+    text-transform:uppercase;
+    margin-top:12px;
+    display:flex; justify-content:space-between;
+  }
+
+  @media (max-width:860px){
+    .hero-grid{ grid-template-columns:1fr; }
+  }
+
+  /* ── STATS STRIP ───────────────────────────────────────── */
+
+  .stats{
+    background:var(--paper-2);
+    border-bottom:1px solid rgba(28,27,24,.08);
+  }
+  .stats .wrap{
+    display:grid;
+    grid-template-columns:repeat(4, 1fr);
+    gap:24px;
+    padding-top:34px;
+    padding-bottom:34px;
+  }
+  .stat .num{
+    font-family:var(--font-display);
+    font-size:2.2rem;
+    color:var(--blueprint);
+  }
+  .stat .lbl{
+    font-family:var(--font-mono);
+    font-size:.7rem;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    margin-top:4px;
+  }
+  @media (max-width:700px){
+    .stats .wrap{ grid-template-columns:repeat(2, 1fr); }
+  }
+
+  /* ── SECTION HEADERS ───────────────────────────────────── */
+
+  .section{ padding:88px 0; }
+  .section-head{
+    max-width:640px;
+    margin-bottom:48px;
+  }
+  .section-head .eyebrow{ color:var(--safety); margin-bottom:12px; }
+  .section-head h2{
+    font-size:clamp(1.9rem, 3.4vw, 2.7rem);
+    color:var(--ink);
+  }
+  .section-head p{
+    color:var(--ink-soft);
+    margin-top:14px;
+    max-width:56ch;
+  }
+  .section.dark{
+    background:var(--blueprint);
+    color:var(--paper);
+  }
+  .section.dark .section-head h2{ color:var(--paper); }
+  .section.dark .section-head p{ color:var(--line); }
+
+  /* ── SERVICES ──────────────────────────────────────────── */
+
+  .services-grid{
+    display:grid;
+    grid-template-columns:repeat(4, 1fr);
+    gap:1px;
+    background:rgba(28,27,24,.12);
+    border:1px solid rgba(28,27,24,.12);
+  }
+  .service{
+    background:var(--paper);
+    padding:30px 26px;
+  }
+  .service .icon{
+    width:34px; height:34px;
+    color:var(--safety);
+    margin-bottom:18px;
+  }
+  .service h3{
+    font-family:var(--font-body);
+    font-weight:700;
+    text-transform:none;
+    font-size:1.05rem;
+    margin-bottom:8px;
+  }
+  .service p{
+    font-size:.92rem;
+    color:var(--ink-soft);
+  }
+  @media (max-width:900px){
+    .services-grid{ grid-template-columns:repeat(2, 1fr); }
+  }
+  @media (max-width:520px){
+    .services-grid{ grid-template-columns:1fr; }
+  }
+
+  /* ── PORTFOLIO GRID (signature element) ───────────────────
+     Instagram-style grid, each cell annotated like a blueprint
+     dimension callout: tick marks + a mono spec-sheet caption
+     that appears on hover/focus.
+  ────────────────────────────────────────────────────────── */
+
+  .work-grid{
+    display:grid;
+    grid-template-columns:repeat(3, 1fr);
+    gap:14px;
+  }
+
+  .work-item{
+    position:relative;
+  }
+
+  .work-photo{
+    aspect-ratio:1/1;
+    background-color:var(--blueprint-2);
+    background-size:cover;
+    background-position:center;
+    position:relative;
+    border:1px solid var(--line-dim);
+    overflow:hidden;
+  }
+
+  /* placeholder pattern shown until a real photo url is set */
+  .work-photo::before{
+    content:"";
+    position:absolute; inset:0;
+    background:
+      repeating-linear-gradient(45deg, rgba(127,178,214,.08) 0 2px, transparent 2px 14px);
+  }
+
+  .work-photo .ph-tag{
+    position:absolute; inset:0;
+    display:flex; align-items:center; justify-content:center;
+    font-family:var(--font-mono);
+    font-size:.68rem;
+    letter-spacing:.06em;
+    color:var(--line);
+    text-transform:uppercase;
+    text-align:center;
+    padding:0 14px;
+  }
+
+  /* dimension ticks, drawn on hover/focus */
+  .work-item .tick{
+    position:absolute;
+    background:var(--safety);
+    opacity:0;
+    transition:opacity .18s ease;
+  }
+  .work-item .tick.t{ top:-6px; left:0; right:0; height:2px; }
+  .work-item .tick.l{ left:-6px; top:0; bottom:0; width:2px; }
+  .work-item:hover .tick,
+  .work-item:focus-within .tick{ opacity:1; }
+
+  .work-caption{
+    position:absolute; left:0; right:0; bottom:0;
+    padding:10px 12px;
+    background:linear-gradient(0deg, rgba(10,32,56,.92), rgba(10,32,56,0));
+    opacity:0;
+    transform:translateY(4px);
+    transition:opacity .18s ease, transform .18s ease;
+  }
+  .work-item:hover .work-caption,
+  .work-item:focus-within .work-caption{
+    opacity:1; transform:translateY(0);
+  }
+  .work-caption .code{
+    font-family:var(--font-mono);
+    font-size:.68rem;
+    letter-spacing:.06em;
+    color:var(--safety);
+    text-transform:uppercase;
+    display:block;
+  }
+  .work-caption .desc{
+    font-family:var(--font-mono);
+    font-size:.68rem;
+    letter-spacing:.03em;
+    color:var(--paper);
+    text-transform:uppercase;
+    opacity:.85;
+  }
+
+  @media (max-width:760px){
+    .work-grid{ grid-template-columns:repeat(2, 1fr); }
+  }
+  @media (max-width:460px){
+    .work-grid{ grid-template-columns:1fr; }
+  }
+
+  .work-more{
+    text-align:center;
+    margin-top:40px;
+  }
+
+  /* ── PROCESS (real sequence → numbering is justified) ─────── */
+
+  .process{
+    display:grid;
+    grid-template-columns:repeat(4, 1fr);
+    gap:32px;
+  }
+  .step .n{
+    font-family:var(--font-mono);
+    color:var(--safety);
+    font-size:.85rem;
+    letter-spacing:.08em;
+  }
+  .step h3{
+    font-family:var(--font-body);
+    font-weight:700;
+    text-transform:none;
+    font-size:1.05rem;
+    margin:10px 0 8px;
+  }
+  .step p{ color:var(--ink-soft); font-size:.92rem; }
+
+  @media (max-width:860px){
+    .process{ grid-template-columns:repeat(2, 1fr); row-gap:36px; }
+  }
+  @media (max-width:520px){
+    .process{ grid-template-columns:1fr; }
+  }
+
+  /* ── CONTACT ───────────────────────────────────────────── */
+
+  .contact-card{
+    background:var(--blueprint-2);
+    border:1px solid var(--line-dim);
+    padding:56px;
+    display:grid;
+    grid-template-columns:1.1fr .9fr;
+    gap:48px;
+    align-items:center;
+  }
+  .contact-card h2{ color:var(--paper); font-size:clamp(1.8rem, 3vw, 2.4rem); }
+  .contact-card p{ color:var(--line); margin-top:14px; max-width:44ch; }
+
+  .contact-methods{
+    display:flex; flex-direction:column; gap:14px;
+  }
+  .contact-methods .btn{ justify-content:center; }
+
+  .contact-detail{
+    font-family:var(--font-mono);
+    font-size:.78rem;
+    color:var(--line);
+    letter-spacing:.04em;
+    padding-top:6px;
+  }
+
+  @media (max-width:820px){
+    .contact-card{ grid-template-columns:1fr; padding:36px 26px; }
+  }
+
+  /* ── FOOTER ────────────────────────────────────────────── */
+
+  footer{
+    background:var(--blueprint-3);
+    color:var(--steel);
+    padding:36px 0;
+  }
+  .footer-inner{
+    display:flex; justify-content:space-between; align-items:center;
+    flex-wrap:wrap; gap:14px;
+    font-family:var(--font-mono);
+    font-size:.72rem;
+    letter-spacing:.05em;
+    text-transform:uppercase;
+  }
+  footer a{ color:var(--line); text-decoration:none; }
+  footer a:hover{ color:var(--paper); }
+
+  /* ── FLOATING WHATSAPP BUTTON ──────────────────────────── */
+
+  .wa-float{
+    position:fixed;
+    right:22px; bottom:22px;
+    z-index:60;
+    width:56px; height:56px;
+    border-radius:50%;
+    background:var(--safety);
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 6px 18px rgba(0,0,0,.28);
+    transition:transform .15s ease, background .15s ease;
+  }
+  .wa-float:hover{ transform:scale(1.06); background:var(--safety-dark); }
+  .wa-float svg{ width:26px; height:26px; color:#fff; }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ transition:none !important; scroll-behavior:auto !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════ NAV ═══════════ -->
+<header class="site-nav">
+  <div class="wrap nav-inner">
+    <!-- EDITA AQUÍ: nombre del negocio -->
+    <a href="#top" class="brand">OBRA<span>&amp;</span>DETALLE</a>
+
+    <button class="nav-toggle" id="navToggle" aria-label="Abrir menú" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
+
+    <nav class="links" id="navLinks">
+      <a href="#servicios">Servicios</a>
+      <a href="#trabajos">Trabajos</a>
+      <a href="#proceso">Cómo trabajamos</a>
+      <a href="#contacto">Contacto</a>
+      <!-- EDITA AQUÍ: número de WhatsApp -->
+      <a href="https://wa.me/+56976130080" class="nav-cta" target="_blank" rel="noopener">WhatsApp</a>
+    </nav>
+  </div>
+</header>
+
+<!-- ═══════════ HERO ═══════════ -->
+<section class="hero" id="top">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="eyebrow">Construcción · Remodelación · Terminaciones</p>
+      <h1>Le damos forma <em>a tu próxima obra</em></h1>
+      <p class="lede">
+        <!-- EDITA AQUÍ: bajada / propuesta de valor -->
+        Trabajos de construcción y remodelación con terminaciones cuidadas,
+        plazos claros y comunicación directa contigo, de principio a fin.
+      </p>
+      <div class="cta-row">
+        <a href="https://wa.me/+56941593463" class="btn btn-primary" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5.1-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1-.2.2-.7.8-.8 1-.2.2-.3.2-.5.1-.2-.1-1-.4-1.9-1.2-.7-.6-1.2-1.4-1.3-1.6-.1-.2 0-.4.1-.5l.4-.4c.1-.1.2-.3.2-.4.1-.2 0-.3 0-.4 0-.1-.6-1.4-.8-1.9-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 1.9s.8 2.2.9 2.4c.1.2 1.6 2.5 3.9 3.4.5.2.9.4 1.3.5.5.2 1 .1 1.4.1.4-.1 1.3-.5 1.5-1 .2-.5.2-.9.1-1z"/></svg>
+          Cotiza por WhatsApp
+        </a>
+        <a href="#trabajos" class="btn btn-outline">Ver trabajos</a>
+      </div>
+    </div>
+
+   <div class="hero-photo" style="background-image:url('https://qwqzdqoeihvcklocsaat.supabase.co/storage/v1/object/public/portfolio/1785472738092-OIP.jpg'); background-size:cover; background-position:center;"></div>
+
+      <div class="hero-caption">
+        <span>Obra destacada — remodelación integral</span>
+        <span>120 m²</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ STATS ═══════════ -->
+<section class="stats">
+  <div class="wrap">
+    <!-- EDITA AQUÍ: cifras reales -->
+    <div class="stat">
+      <div class="num">+8</div>
+      <div class="lbl">Años de experiencia</div>
+    </div>
+    <div class="stat">
+      <div class="num">+120</div>
+      <div class="lbl">Obras realizadas</div>
+    </div>
+    <div class="stat">
+      <div class="num">+15K</div>
+      <div class="lbl">M² intervenidos</div>
+    </div>
+    <div class="stat">
+      <div class="num">100%</div>
+      <div class="lbl">Presupuesto por escrito</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ SERVICIOS ═══════════ -->
+<section class="section" id="servicios">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">Qué hacemos</p>
+      <h2>Servicios</h2>
+      <p>De la idea a la entrega: nos hacemos cargo de cada etapa de tu proyecto.</p>
+    </div>
+
+    <div class="services-grid">
+      <div class="service">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"/></svg>
+        <h3>Remodelación</h3>
+        <p>Cocinas, baños y espacios interiores con terminaciones a tu medida.</p>
+      </div>
+      <div class="service">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 9l9-6 9 6M4 10v10h16V10M9 20v-6h6v6"/></svg>
+        <h3>Construcción</h3>
+        <p>Obra nueva y ampliaciones, desde la fundación hasta el techo.</p>
+      </div>
+      <div class="service">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 4h16v4H4zM4 12h10v8H4zM17 12h3v8h-3z"/></svg>
+        <h3>Terminaciones</h3>
+        <p>Pintura, pisos, cerámicos y detalles finos que marcan la diferencia.</p>
+      </div>
+      <div class="service">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 12h6l3-9 3 18 3-9h3"/></svg>
+        <h3>Ampliaciones</h3>
+        <p>Ganamos metros cuadrados para tu casa sin obras eternas.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ TRABAJOS (grid tipo galería) ═══════════ -->
+<section class="section dark" id="trabajos">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">Portafolio</p>
+      <h2>Trabajos recientes</h2>
+      <p>Una muestra de obras terminadas. Pasa el cursor sobre cada foto para ver el detalle.</p>
+    </div>
+
+    <!-- Se llena automáticamente con las fotos que agregues en admin.html -->
+    <div class="work-grid" id="workGrid">
+      <p style="font-family:var(--font-mono); color:var(--line); grid-column:1/-1;">Cargando trabajos...</p>
+    </div>
+
+    <div class="work-more">
+      <a href="https://wa.me/+56941593463" class="btn btn-outline" target="_blank" rel="noopener">Quiero algo así para mi casa</a>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ PROCESO ═══════════ -->
+<section class="section" id="proceso">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">Cómo trabajamos</p>
+      <h2>De tu idea a la entrega</h2>
+    </div>
+
+    <div class="process">
+      <div class="step">
+        <div class="n">01</div>
+        <h3>Nos escribes</h3>
+        <p>Nos cuentas tu proyecto por WhatsApp o correo, con fotos si ya tienes.</p>
+      </div>
+      <div class="step">
+        <div class="n">02</div>
+        <h3>Visita y cotización</h3>
+        <p>Vamos al lugar, medimos y te entregamos un presupuesto por escrito.</p>
+      </div>
+      <div class="step">
+        <div class="n">03</div>
+        <h3>Ejecución</h3>
+        <p>Trabajamos con plazos definidos y avances que puedes seguir.</p>
+      </div>
+      <div class="step">
+        <div class="n">04</div>
+        <h3>Entrega</h3>
+        <p>Revisamos juntos cada detalle antes de dar la obra por terminada.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ CONTACTO ═══════════ -->
+<section class="section" id="contacto">
+  <div class="wrap">
+    <div class="contact-card">
+      <div>
+        <h2>Cuéntanos tu proyecto</h2>
+        <p>Respondemos rápido por WhatsApp. Si prefieres, también puedes escribirnos por correo.</p>
+      </div>
+
+      <div class="contact-methods">
+        <!-- EDITA AQUÍ: número de WhatsApp -->
+        <a href="https://wa.me/+56941593463" class="btn btn-primary" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5.1-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1-.2.2-.7.8-.8 1-.2.2-.3.2-.5.1-.2-.1-1-.4-1.9-1.2-.7-.6-1.2-1.4-1.3-1.6-.1-.2 0-.4.1-.5l.4-.4c.1-.1.2-.3.2-.4.1-.2 0-.3 0-.4 0-.1-.6-1.4-.8-1.9-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 1.9s.8 2.2.9 2.4c.1.2 1.6 2.5 3.9 3.4.5.2.9.4 1.3.5.5.2 1 .1 1.4.1.4-.1 1.3-.5 1.5-1 .2-.5.2-.9.1-1z"/></svg>
+          +56 9 4159 9463
+        </a>
+        <!-- EDITA AQUÍ: correo de contacto -->
+        <a href="mailto:contacto@obraydetalle.cl" class="btn btn-outline">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 6h18v12H3zM3 6l9 7 9-7"/></svg>
+          contacto@obraydetalle.cl
+        </a>
+        <p class="contact-detail">Lun a sáb · 9:00 – 19:00 · Valparaíso y alrededores</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ FOOTER ═══════════ -->
+<footer>
+  <div class="wrap footer-inner">
+    <!-- EDITA AQUÍ: nombre y datos del pie de página -->
+    <span>© 2026 Obra &amp; Detalle</span>
+    <a href="https://instagram.com/" target="_blank" rel="noopener">Instagram</a>
+  </div>
+</footer>
+
+<!-- Botón flotante de WhatsApp, visible en todo el sitio -->
+<!-- EDITA AQUÍ: número de WhatsApp -->
+<a href="https://wa.me/+56941593463" class="wa-float" target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp">
+  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5.1-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1-.2.2-.7.8-.8 1-.2.2-.3.2-.5.1-.2-.1-1-.4-1.9-1.2-.7-.6-1.2-1.4-1.3-1.6-.1-.2 0-.4.1-.5l.4-.4c.1-.1.2-.3.2-.4.1-.2 0-.3 0-.4 0-.1-.6-1.4-.8-1.9-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 1.9s.8 2.2.9 2.4c.1.2 1.6 2.5 3.9 3.4.5.2.9.4 1.3.5.5.2 1 .1 1.4.1.4-.1 1.3-.5 1.5-1 .2-.5.2-.9.1-1z"/></svg>
+</a>
+
+<script>
+  // ═══════════════════════════════════════════════════════════
+  // EDITA AQUÍ: pega tus datos de Supabase (Project Settings → API)
+  // Deben ser EXACTAMENTE los mismos valores que pusiste en admin.html
+  // ═══════════════════════════════════════════════════════════
+  const SUPABASE_URL = 'https://qwqzdqoeihvcklocsaat.supabase.co';
+  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF3cXpkcW9laWh2Y2tsb2NzYWF0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU0NjA1MDcsImV4cCI6MjEwMTAzNjUwN30.kMXaI2YRi9ngwQ8xY3IwVp87WZ1LNMzNLYk3uDO6aw8';
+
+  async function loadPortfolio(){
+    const grid = document.getElementById('workGrid');
+    try{
+      const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      const { data, error } = await sb.from('portfolio_items').select('*').order('position', { ascending: true });
+      if (error) throw error;
+      if (!data || !data.length){
+        grid.innerHTML = '<p style="font-family:var(--font-mono); color:var(--line); grid-column:1/-1;">Muy pronto vas a ver fotos de nuestras obras aquí.</p>';
+        return;
+      }
+      grid.innerHTML = '';
+      data.forEach(item => {
+        const el = document.createElement('div');
+        el.className = 'work-item';
+        el.tabIndex = 0;
+        el.innerHTML = `
+          <div class="work-photo" style="background-image:url('${item.image_url}')"></div>
+          <div class="tick t"></div><div class="tick l"></div>
+          <div class="work-caption"><span class="code">${item.title || ''}</span><span class="desc">${item.category || ''}${item.area_m2 ? ' · ' + item.area_m2 : ''}</span></div>`;
+        grid.appendChild(el);
+      });
+    }catch(err){
+      grid.innerHTML = '<p style="font-family:var(--font-mono); color:var(--line); grid-column:1/-1;">No se pudieron cargar los trabajos por ahora.</p>';
+      console.error(err);
+    }
+  }
+  loadPortfolio();
+
+  const navToggle = document.getElementById('navToggle');
+  const navLinks = document.getElementById('navLinks');
+  navToggle.addEventListener('click', () => {
+    const open = navLinks.classList.toggle('open');
+    navToggle.setAttribute('aria-expanded', open);
+  });
+  navLinks.querySelectorAll('a').forEach(a => {
+    a.addEventListener('click', () => {
+      navLinks.classList.remove('open');
+      navToggle.setAttribute('aria-expanded', 'false');
+    });
+  });
+</script>
+
+</body>
+</html>

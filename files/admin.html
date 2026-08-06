@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Panel de administración — Obra & Detalle</title>
+
+<!--
+  ═══════════════════════════════════════════════════════════════
+  ANTES DE USAR ESTE PANEL
+  ═══════════════════════════════════════════════════════════════
+  1. Crea un proyecto gratis en https://supabase.com
+  2. Ejecuta supabase-setup.sql en el SQL Editor de tu proyecto
+  3. Crea el bucket de Storage "portfolio" (público) — ver instrucciones
+     en INSTRUCCIONES.md
+  4. En Supabase → Authentication → Users, crea tu usuario admin
+     (tu correo + una contraseña) — con eso entras a este panel
+  5. Busca "EDITA AQUÍ" abajo y pega tu SUPABASE_URL y SUPABASE_ANON_KEY
+     (Supabase → Project Settings → API)
+  6. NO subas este archivo a un lugar público sin protección extra si
+     te preocupa que alguien lo encuentre: sin la contraseña del paso 4
+     no puede escribir datos igual, pero considera además restringir el
+     acceso a esta página por IP o carpeta protegida en tu hosting.
+  ═══════════════════════════════════════════════════════════════
+-->
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@400;500;600&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+  :root{
+    --blueprint:#0E2A47; --blueprint-2:#123454; --line:#7FB2D6; --line-dim:rgba(127,178,214,.35);
+    --paper:#F3EFE6; --ink:#1C1B18; --ink-soft:#5A554C; --safety:#E8551E; --safety-dark:#C1431A;
+    --font-display:'Anton', sans-serif; --font-body:'Work Sans', sans-serif; --font-mono:'JetBrains Mono', monospace;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0; font-family:var(--font-body); background:var(--paper); color:var(--ink);}
+  header{background:var(--blueprint); color:var(--paper); padding:20px 28px; display:flex; justify-content:space-between; align-items:center;}
+  header h1{font-family:var(--font-display); text-transform:uppercase; font-size:1.2rem; font-weight:400; margin:0;}
+  header button{background:transparent; border:1px solid var(--line-dim); color:var(--line); padding:8px 14px; font-family:var(--font-mono); font-size:.72rem; text-transform:uppercase; letter-spacing:.06em; border-radius:2px; cursor:pointer;}
+  .wrap{max-width:960px; margin:0 auto; padding:36px 28px;}
+
+  /* login */
+  #loginView{max-width:360px; margin:80px auto; padding:32px; background:#fff; border:1px solid rgba(28,27,24,.12); border-radius:4px;}
+  #loginView h2{font-family:var(--font-display); text-transform:uppercase; font-weight:400; margin:0 0 18px;}
+  label{display:block; font-family:var(--font-mono); font-size:.72rem; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-soft); margin:14px 0 6px;}
+  input{width:100%; padding:10px 12px; border:1px solid rgba(28,27,24,.2); border-radius:2px; font-family:var(--font-body); font-size:.95rem;}
+  .btn{display:inline-block; margin-top:18px; padding:12px 20px; background:var(--safety); color:#fff; border:0; border-radius:2px; font-family:var(--font-mono); font-size:.78rem; text-transform:uppercase; letter-spacing:.06em; cursor:pointer;}
+  .btn:hover{background:var(--safety-dark);}
+  .btn-secondary{background:transparent; border:1px solid rgba(28,27,24,.25); color:var(--ink);}
+  .error{color:var(--safety-dark); font-family:var(--font-mono); font-size:.78rem; margin-top:12px;}
+
+  /* dashboard */
+  #dashView{display:none;}
+  .panel{background:#fff; border:1px solid rgba(28,27,24,.12); border-radius:4px; padding:26px; margin-bottom:32px;}
+  .panel h2{font-family:var(--font-display); text-transform:uppercase; font-weight:400; font-size:1.1rem; margin:0 0 18px;}
+  .form-row{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
+  .form-row .full{grid-column:1/-1;}
+
+  .items{display:grid; grid-template-columns:repeat(auto-fill, minmax(180px, 1fr)); gap:16px;}
+  .item{border:1px solid rgba(28,27,24,.12); border-radius:4px; overflow:hidden; background:#fff;}
+  .item img{width:100%; aspect-ratio:1/1; object-fit:cover; display:block; background:var(--blueprint-2);}
+  .item .meta{padding:10px; font-family:var(--font-mono); font-size:.7rem; text-transform:uppercase; letter-spacing:.04em; color:var(--ink-soft);}
+  .item .meta strong{display:block; color:var(--ink); font-size:.75rem;}
+  .item .actions{display:flex; border-top:1px solid rgba(28,27,24,.08);}
+  .item .actions button{flex:1; padding:8px; background:none; border:0; font-family:var(--font-mono); font-size:.68rem; text-transform:uppercase; cursor:pointer; color:var(--ink-soft);}
+  .item .actions button:hover{color:var(--safety-dark);}
+  .item .actions button + button{border-left:1px solid rgba(28,27,24,.08);}
+
+  .status{font-family:var(--font-mono); font-size:.78rem; margin-top:10px; color:var(--ink-soft);}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Panel · Obra &amp; Detalle</h1>
+  <button id="logoutBtn" style="display:none;">Cerrar sesión</button>
+</header>
+
+<!-- ═══════════ LOGIN ═══════════ -->
+<div id="loginView">
+  <h2>Ingresa</h2>
+  <label for="email">Correo</label>
+  <input type="email" id="email" autocomplete="username">
+  <label for="password">Contraseña</label>
+  <input type="password" id="password" autocomplete="current-password">
+  <button class="btn" id="loginBtn">Entrar</button>
+  <p class="error" id="loginError"></p>
+</div>
+
+<!-- ═══════════ DASHBOARD ═══════════ -->
+<div id="dashView" class="wrap">
+
+  <div class="panel">
+    <h2>Agregar foto</h2>
+    <div class="form-row">
+      <div>
+        <label for="fTitle">Código / título (ej: Obra-07)</label>
+        <input type="text" id="fTitle">
+      </div>
+      <div>
+        <label for="fCategory">Categoría (ej: Cocina)</label>
+        <input type="text" id="fCategory">
+      </div>
+      <div>
+        <label for="fArea">Metros cuadrados (ej: 18 m²)</label>
+        <input type="text" id="fArea">
+      </div>
+      <div>
+        <label for="fPosition">Orden (número, menor = primero)</label>
+        <input type="number" id="fPosition" value="0">
+      </div>
+      <div class="full">
+        <label for="fFile">Foto</label>
+        <input type="file" id="fFile" accept="image/*">
+      </div>
+    </div>
+    <button class="btn" id="saveBtn">Guardar foto</button>
+    <button class="btn btn-secondary" id="cancelEditBtn" style="display:none;">Cancelar edición</button>
+    <p class="status" id="saveStatus"></p>
+  </div>
+
+  <div class="panel">
+    <h2>Fotos actuales</h2>
+    <div class="items" id="itemsGrid"></div>
+  </div>
+
+</div>
+
+<script>
+  // ═══════════════════════════════════════════════════════════
+  // EDITA AQUÍ: pega tus datos de Supabase (Project Settings → API)
+  // ═══════════════════════════════════════════════════════════
+  const SUPABASE_URL = 'https://qwqzdqoeihvcklocsaat.supabase.co';
+  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF3cXpkcW9laWh2Y2tsb2NzYWF0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU0NjA1MDcsImV4cCI6MjEwMTAzNjUwN30.kMXaI2YRi9ngwQ8xY3IwVp87WZ1LNMzNLYk3uDO6aw8';
+
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  const loginView = document.getElementById('loginView');
+  const dashView = document.getElementById('dashView');
+  const logoutBtn = document.getElementById('logoutBtn');
+  let editingId = null;
+
+  // ── LOGIN ──────────────────────────────────────────────────
+  document.getElementById('loginBtn').addEventListener('click', async () => {
+    const email = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+    const errorEl = document.getElementById('loginError');
+    errorEl.textContent = '';
+    const { error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) { errorEl.textContent = 'No se pudo entrar: ' + error.message; return; }
+    showDashboard();
+  });
+
+  logoutBtn.addEventListener('click', async () => {
+    await sb.auth.signOut();
+    location.reload();
+  });
+
+  async function checkSession() {
+    const { data } = await sb.auth.getSession();
+    if (data.session) showDashboard(); else showLogin();
+  }
+
+  function showLogin(){ loginView.style.display='block'; dashView.style.display='none'; logoutBtn.style.display='none'; }
+  function showDashboard(){ loginView.style.display='none'; dashView.style.display='block'; logoutBtn.style.display='inline-block'; loadItems(); }
+
+  // ── GUARDAR (crear o editar) ─────────────────────────────────
+  document.getElementById('saveBtn').addEventListener('click', async () => {
+    const title = document.getElementById('fTitle').value.trim();
+    const category = document.getElementById('fCategory').value.trim();
+    const area = document.getElementById('fArea').value.trim();
+    const position = parseInt(document.getElementById('fPosition').value || '0', 10);
+    const file = document.getElementById('fFile').files[0];
+    const status = document.getElementById('saveStatus');
+
+    if (!title || (!file && !editingId)) {
+      status.textContent = 'Falta el código/título y una foto.';
+      return;
+    }
+
+    status.textContent = 'Guardando...';
+
+    let image_url = null;
+    if (file) {
+      const path = `${Date.now()}-${file.name.replace(/\s+/g,'-')}`;
+      const { error: upErr } = await sb.storage.from('portfolio').upload(path, file);
+      if (upErr) { status.textContent = 'Error subiendo la foto: ' + upErr.message; return; }
+      const { data: pub } = sb.storage.from('portfolio').getPublicUrl(path);
+      image_url = pub.publicUrl;
+    }
+
+    if (editingId) {
+      const update = { title, category, area_m2: area, position };
+      if (image_url) update.image_url = image_url;
+      const { error } = await sb.from('portfolio_items').update(update).eq('id', editingId);
+      if (error) { status.textContent = 'Error al editar: ' + error.message; return; }
+      status.textContent = 'Foto actualizada.';
+    } else {
+      const { error } = await sb.from('portfolio_items').insert({
+        title, category, area_m2: area, position, image_url
+      });
+      if (error) { status.textContent = 'Error al guardar: ' + error.message; return; }
+      status.textContent = 'Foto agregada.';
+    }
+
+    resetForm();
+    loadItems();
+  });
+
+  document.getElementById('cancelEditBtn').addEventListener('click', resetForm);
+
+  function resetForm(){
+    editingId = null;
+    document.getElementById('fTitle').value = '';
+    document.getElementById('fCategory').value = '';
+    document.getElementById('fArea').value = '';
+    document.getElementById('fPosition').value = '0';
+    document.getElementById('fFile').value = '';
+    document.getElementById('cancelEditBtn').style.display = 'none';
+  }
+
+  // ── LISTAR / EDITAR / BORRAR ──────────────────────────────────
+  async function loadItems(){
+    const grid = document.getElementById('itemsGrid');
+    grid.innerHTML = 'Cargando...';
+    const { data, error } = await sb.from('portfolio_items').select('*').order('position', { ascending: true });
+    if (error) { grid.innerHTML = 'Error: ' + error.message; return; }
+    if (!data.length) { grid.innerHTML = '<p>Aún no hay fotos.</p>'; return; }
+
+    grid.innerHTML = '';
+    data.forEach(item => {
+      const div = document.createElement('div');
+      div.className = 'item';
+      div.innerHTML = `
+        <img src="${item.image_url}" alt="${item.title}">
+        <div class="meta"><strong>${item.title}</strong>${item.category || ''} · ${item.area_m2 || ''}</div>
+        <div class="actions">
+          <button data-action="edit">Editar</button>
+          <button data-action="delete">Borrar</button>
+        </div>`;
+      div.querySelector('[data-action="edit"]').addEventListener('click', () => startEdit(item));
+      div.querySelector('[data-action="delete"]').addEventListener('click', () => deleteItem(item.id));
+      grid.appendChild(div);
+    });
+  }
+
+  function startEdit(item){
+    editingId = item.id;
+    document.getElementById('fTitle').value = item.title || '';
+    document.getElementById('fCategory').value = item.category || '';
+    document.getElementById('fArea').value = item.area_m2 || '';
+    document.getElementById('fPosition').value = item.position || 0;
+    document.getElementById('cancelEditBtn').style.display = 'inline-block';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  async function deleteItem(id){
+    if (!confirm('¿Borrar esta foto del portafolio?')) return;
+    const { error } = await sb.from('portfolio_items').delete().eq('id', id);
+    if (error) { alert('Error al borrar: ' + error.message); return; }
+    loadItems();
+  }
+
+  checkSession();
+</script>
+
+</body>
+</html>
